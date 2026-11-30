@@ -16,10 +16,10 @@ public sealed class AppSettings
     // ---------------------------------------------------------------- Appearance
 
     /// <summary>system, dark, light or shadow. Dark is the default.</summary>
-    public string Theme { get; set; } = "dark";
+    public string Theme { get; set; } = "micadark";
 
     /// <summary>Preset id (brand, red …), "windows" (Windows accent color) or "custom".</summary>
-    public string AccentId { get; set; } = "brand";
+    public string AccentId { get; set; } = "windows";
 
     /// <summary>Color of the "custom" accent (#RRGGBB).</summary>
     public string CustomAccent { get; set; } = "#EF476F";
@@ -59,7 +59,7 @@ public sealed class AppSettings
 
     public bool CloseToTray { get; set; }
 
-    public bool MinimizeToTray { get; set; }
+    public bool MinimizeToTray { get; set; } = true;
 
     /// <summary>Keep the hidden window alive in the tray (opens instantly, uses more memory).</summary>
     public bool KeepWindowInTray { get; set; } = true;
@@ -165,6 +165,9 @@ public sealed class AppSettings
 
     // ---------------------------------------------------------------- Dashboard mode
 
+    /// <summary>Dashboard mode available (button, F11, start mode). Off: never full-screen dashboard.</summary>
+    public bool DashboardEnabled { get; set; } = true;
+
     /// <summary>Dashboard: turn through <see cref="DashboardPages"/> automatically. Off by default.</summary>
     public bool DashboardRotate { get; set; }
 
@@ -196,6 +199,9 @@ public sealed class AppSettings
 
     /// <summary>Users page: one row per user (sessions added up) instead of one per session.</summary>
     public bool UsersPerUser { get; set; }
+
+    /// <summary>Info texts with the round i symbol (card introductions). The setup sets the start value.</summary>
+    public bool ShowHints { get; set; }
 
     public bool FirstRunDone { get; set; }
 
@@ -258,6 +264,7 @@ public sealed class AppSettings
         AlertSeconds = other.AlertSeconds;
         AlertCooldownMinutes = other.AlertCooldownMinutes;
         ExpertMode = other.ExpertMode;
+        DashboardEnabled = other.DashboardEnabled;
         DashboardRotate = other.DashboardRotate;
         DashboardRotateSeconds = other.DashboardRotateSeconds;
         DashboardShowClock = other.DashboardShowClock;
@@ -266,6 +273,7 @@ public sealed class AppSettings
         StartupFilter = other.StartupFilter;
         UsersFilter = other.UsersFilter;
         UsersPerUser = other.UsersPerUser;
+        ShowHints = other.ShowHints;
         FirstRunDone = other.FirstRunDone;
     }
 }
@@ -337,7 +345,7 @@ public static class SettingsStore
     /// <summary>Clamps values a hand-edited file may contain.</summary>
     internal static AppSettings Normalize(AppSettings s)
     {
-        s.Theme = s.Theme is "system" or "dark" or "light" or "shadow" ? s.Theme : "dark";
+        s.Theme = s.Theme is "system" or "dark" or "light" or "shadow" or "micadark" or "micalight" ? s.Theme : "micadark";
         s.IntervalMs = s.IntervalMs is 0 or 500 or 1000 or 2000 or 5000 ? s.IntervalMs : 1000;
         s.HistorySeconds = s.HistorySeconds is 60 or 120 or 300 ? s.HistorySeconds : 60;
         s.UiScale = s.UiScale is "auto" or "xs" or "s" or "m" or "l" or "xl" ? s.UiScale : "auto";
@@ -347,7 +355,7 @@ public static class SettingsStore
         s.StartMonitor = Math.Clamp(s.StartMonitor, 0, 16);
         s.MiniMonitorScreen = Math.Clamp(s.MiniMonitorScreen, 0, 16);
         s.MiniPosition = s.MiniPosition is "tl" or "tc" or "tr" or "ml" or "mc" or "mr" or "bl" or "bc" or "br" or "custom" ? s.MiniPosition : "br";
-        s.MiniTheme = s.MiniTheme is "default" or "system" or "dark" or "shadow" or "light" ? s.MiniTheme : "default";
+        s.MiniTheme = s.MiniTheme is "default" or "system" or "dark" or "shadow" or "light" or "micadark" or "micalight" ? s.MiniTheme : "default";
         s.MiniOpacity = Math.Clamp(s.MiniOpacity, 40, 100);
         s.WindowWidth = Math.Clamp(s.WindowWidth, 760, 8000);
         s.WindowHeight = Math.Clamp(s.WindowHeight, 500, 6000);

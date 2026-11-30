@@ -3,7 +3,7 @@
 ## TaskNova
 
 TaskNova is released under the **MIT License** – see [LICENSE.md](LICENSE.md).
-Copyright © 2026 Sven Klocke (*sksdesign | complicatiion*).
+Copyright © 2026 sksdesign | complicatiion.
 
 | Document | Content |
 | --- | --- |

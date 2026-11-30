@@ -15,7 +15,9 @@ public static class DwmTitleBar
     private const int CaptionColor = 35;
     private const int TextColor = 36;
 
-    public static void Apply(nint hwnd, Rgb caption, Rgb text, bool dark)
+    /// <param name="systemCaption">Mica: caption, border and text in the Windows default (DWMWA_COLOR_DEFAULT), so the
+    /// Mica material shows in the title bar too.</param>
+    public static void Apply(nint hwnd, Rgb caption, Rgb text, bool dark, bool systemCaption = false)
     {
         if (hwnd == 0 || !OperatingSystem.IsWindows())
         {
@@ -31,8 +33,9 @@ public static class DwmTitleBar
             }
 
             // Ignored before Windows 11 (error code, no exception).
-            var captionRef = (int)caption.ToColorRef();
-            var textRef = (int)text.ToColorRef();
+            const int colorDefault = unchecked((int)0xFFFFFFFF);
+            var captionRef = systemCaption ? colorDefault : (int)caption.ToColorRef();
+            var textRef = systemCaption ? colorDefault : (int)text.ToColorRef();
             Dwmapi.DwmSetWindowAttribute(hwnd, CaptionColor, ref captionRef, sizeof(int));
             Dwmapi.DwmSetWindowAttribute(hwnd, BorderColor, ref captionRef, sizeof(int));
             Dwmapi.DwmSetWindowAttribute(hwnd, TextColor, ref textRef, sizeof(int));

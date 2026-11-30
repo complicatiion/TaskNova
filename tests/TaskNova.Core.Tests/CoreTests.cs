@@ -238,7 +238,7 @@ public class StorageTests
 
             File.WriteAllText(file, """{ "theme": "pink", "intervalMs": 7, "customAccent": "nope" }""");
             var fixedUp = SettingsStore.Load(file);
-            Assert.Equal("dark", fixedUp.Theme);
+            Assert.Equal("micadark", fixedUp.Theme);
             Assert.Equal(1000, fixedUp.IntervalMs);
             Assert.Equal("#EF476F", fixedUp.CustomAccent);
         }
@@ -252,11 +252,12 @@ public class StorageTests
     public void Defaults_MatchTheConcept()
     {
         var s = new AppSettings();
-        Assert.Equal("dark", s.Theme);
+        Assert.Equal("micadark", s.Theme);
         Assert.False(s.UseProcessorUtility);
         Assert.False(s.WindowMaximized);
         Assert.False(s.ResolveHostNames);
-        Assert.Equal("brand", s.AccentId);
+        Assert.Equal("windows", s.AccentId);
+        Assert.False(s.ShowHints);
         Assert.Equal("auto", s.UiScale);
         Assert.Equal("overview", s.StartPage);
         Assert.Equal("window", s.StartMode);

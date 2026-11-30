@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Version | 11.3.14 (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter) |
+| Version | 11.3.14 (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Controls.ColorPicker, Avalonia.Fonts.Inter) |
 | License | MIT |
 | Source | https://github.com/AvaloniaUI/Avalonia |
 | Use in TaskNova | Cross-platform user interface, Fluent theme, system tray |

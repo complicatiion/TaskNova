@@ -41,7 +41,7 @@ public class AppearanceTests
     [Fact]
     public void ThemeTexts_ReachAaOnCardsAndRaisedSurfaces()
     {
-        foreach (var theme in new[] { ThemePalette.Dark, ThemePalette.Shadow, ThemePalette.Light })
+        foreach (var theme in new[] { ThemePalette.Dark, ThemePalette.Shadow, ThemePalette.Light, ThemePalette.MicaDark, ThemePalette.MicaLight })
         {
             foreach (var surface in new[] { theme.SurfaceCard, theme.SurfaceRaised, theme.BgApp, theme.BgSidebar })
             {
@@ -62,7 +62,7 @@ public class AppearanceTests
         var colors = AccentPresets.All.Select(p => p.Color).Concat([Rgb.FromHex("#FFFF00"), Rgb.FromHex("#000080"), Rgb.FromHex("#FFFFFF")]);
         foreach (var color in colors)
         {
-            foreach (var theme in new[] { ThemePalette.Dark, ThemePalette.Shadow, ThemePalette.Light })
+            foreach (var theme in new[] { ThemePalette.Dark, ThemePalette.Shadow, ThemePalette.Light, ThemePalette.MicaDark, ThemePalette.MicaLight })
             {
                 var accent = AccentPalette.Compute(color, theme);
                 Assert.True(ColorMath.Contrast(accent.Text, theme.SurfaceCard) >= 4.5, $"{color} text on {theme.Kind}");

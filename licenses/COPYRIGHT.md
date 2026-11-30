@@ -1,7 +1,7 @@
 # Copyright
 
 **TaskNova** – Fast, modern task manager for Windows
-Copyright © 2026 **Sven Klocke** (*sksdesign | complicatiion*)
+Copyright © 2026 **sksdesign | complicatiion**
 
 - Website: [sksdesign.de](https://sksdesign.de)
 - Repository: [github.com/complicatiion/TaskNova](https://github.com/complicatiion/TaskNova)
