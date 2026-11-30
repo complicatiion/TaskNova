@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="using:TaskNova.App.Controls"
+        x:Class="TaskNova.App.Views.ColorPickerWindow"
+        Icon="/Assets/tasknova.ico"
+        Title="{DynamicResource ColorPickerTitle}"
+        SizeToContent="WidthAndHeight"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Border Padding="20">
+    <StackPanel Spacing="14">
+      <TextBlock Classes="h2" Text="{DynamicResource ColorPickerTitle}" />
+      <!-- Avalonia color picker: spectrum, palette (recent colors), components and hex input; no transparency -->
+      <ColorView x:Name="Picker"
+                 IsAlphaEnabled="False" IsAlphaVisible="False"
+                 IsAccentColorsVisible="False"
+                 IsColorPaletteVisible="True" PaletteColumnCount="8"
+                 IsHexInputVisible="True" IsColorComponentsVisible="True"
+                 Width="360" />
+      <!-- Cancel left, main action right -->
+      <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+        <Button Click="OnCancel" IsCancel="True" Classes="fixed">
+          <ctl:IconLabel Icon="{StaticResource IconClose}" Text="{DynamicResource BtnCancel}" />
+        </Button>
+        <Button Click="OnConfirm" Classes="primary fixed" IsDefault="True">
+          <ctl:IconLabel Icon="{StaticResource IconCheck}" Text="{DynamicResource BtnApply}" />
+        </Button>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

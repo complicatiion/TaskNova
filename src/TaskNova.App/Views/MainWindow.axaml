@@ -44,17 +44,15 @@
             Classes="sidebar"
             Classes.collapsed="{Binding IsSidebarCollapsed}"
             Width="{Binding SidebarWidth}"
-            Background="{DynamicResource BrushBgSidebar}"
+            Background="{DynamicResource BrushSidebarBg}"
             BorderBrush="{DynamicResource BrushBorder}"
             BorderThickness="0,0,1,0">
       <DockPanel>
         <Button DockPanel.Dock="Top" Classes="logo" Margin="10,12,10,14" Command="{Binding ToggleSidebarCommand}"
                 ToolTip.Tip="{DynamicResource TipToggleSidebar}">
           <StackPanel Orientation="Horizontal" Spacing="12">
-            <Panel Width="34" Height="34">
-              <Border Classes="logoglow" Margin="3" />
-              <Border Classes="logo" />
-            </Panel>
+            <!-- Neutral logo: plain mark in the text color (white in dark themes), no card or glow -->
+            <Border Classes="logo mono" Width="30" Height="30" Margin="2" />
             <TextBlock Classes="brand" Text="TaskNova" FontSize="19" FontWeight="Bold" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
@@ -138,7 +136,8 @@
             <PathIcon Data="{StaticResource IconArrowRightBold}" />
           </Button>
           <!-- Dashboard: click toggles, right-click opens its settings -->
-          <Button Classes="icon" Command="{Binding ToggleDashboardCommand}" ToolTip.Tip="{DynamicResource TipDashboard}">
+          <Button Classes="icon" Command="{Binding ToggleDashboardCommand}" ToolTip.Tip="{DynamicResource TipDashboard}"
+                  IsVisible="{Binding DashboardEnabled}">
             <Button.ContextMenu>
               <ContextMenu>
                 <MenuItem Header="{DynamicResource ActDashboardSettings}" Command="{Binding OpenDashboardSettingsCommand}">

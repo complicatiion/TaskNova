@@ -205,13 +205,13 @@ public partial class MainWindow : Window
                 SetStateAfterOpen(WindowState.FullScreen);
                 break;
             case "dashboard":
-                Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+                AfterFirstOpen(() =>
                 {
                     if (_vm is { } vm && !vm.IsDashboard)
                     {
                         vm.ToggleDashboardCommand.Execute(null);
                     }
-                }, DispatcherPriority.Loaded);
+                });
                 break;
         }
     }
@@ -219,7 +219,19 @@ public partial class MainWindow : Window
     private void SetStateAfterOpen(WindowState state)
     {
         // After the first layout pass: maximizing earlier can push the title bar off screen.
-        Opened += (_, _) => Dispatcher.UIThread.Post(() => WindowState = state, DispatcherPriority.Loaded);
+        AfterFirstOpen(() => WindowState = state);
+    }
+
+    /// <summary>Runs once after the first open. Opened fires on every Show (back from the tray), start modes must not.</summary>
+    private void AfterFirstOpen(Action action)
+    {
+        void Handler(object? sender, EventArgs e)
+        {
+            Opened -= Handler;
+            Dispatcher.UIThread.Post(action, DispatcherPriority.Loaded);
+        }
+
+        Opened += Handler;
     }
 
     private void ApplyDashboard(bool on)

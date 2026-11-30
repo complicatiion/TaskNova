@@ -17,17 +17,17 @@
             <TextBlock Text="TaskNova" FontSize="30" FontWeight="Bold" />
             <TextBlock Classes="accent" Text="{Binding VersionText}" FontWeight="SemiBold" />
             <TextBlock Classes="muted" Text="{DynamicResource AboutTagline}" TextWrapping="Wrap" />
-            <TextBlock Classes="muted small" Text="© 2026 Sven Klocke · sksdesign | complicatiion" />
+            <TextBlock Classes="muted small" Text="© 2026 sksdesign | complicatiion" />
           </StackPanel>
           <!-- Centered under the whole card -->
           <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8" Margin="0,18,0,0" HorizontalAlignment="Center">
-            <Button Command="{Binding OpenWebsiteCommand}">
+            <Button Classes="wide" Command="{Binding OpenWebsiteCommand}">
               <ctl:IconLabel Icon="{StaticResource IconEarth}" Text="sksdesign.de" />
             </Button>
-            <Button Command="{Binding OpenProjectCommand}">
+            <Button Classes="wide" Command="{Binding OpenProjectCommand}">
               <ctl:IconLabel Icon="{StaticResource IconOpenInNew}" Text="{DynamicResource BtnGitHubRepository}" />
             </Button>
-            <Button Command="{Binding OpenLicenseCommand}">
+            <Button Classes="wide" Command="{Binding OpenLicenseCommand}">
               <ctl:IconLabel Icon="{StaticResource IconLicense}" Text="{DynamicResource BtnLicense}" />
             </Button>
           </StackPanel>
@@ -61,7 +61,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Button Command="{Binding OpenLicensesCommand}" HorizontalAlignment="Center" Margin="0,6,0,0">
+          <Button Classes="wide" Command="{Binding OpenLicensesCommand}" HorizontalAlignment="Center" Margin="0,6,0,0">
             <ctl:IconLabel Icon="{StaticResource IconFolderOpen}" Text="{DynamicResource BtnLicensesFolder}" />
           </Button>
         </StackPanel>
@@ -78,13 +78,13 @@
           <ItemsControl ItemsSource="{Binding PrivacyPoints}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:PrivacyPoint">
-                <Grid ColumnDefinitions="Auto,*" Margin="0,4">
-                  <PathIcon Data="{Binding Icon}" Width="16" Height="16" Margin="0,1,10,0" VerticalAlignment="Top"
+                <Grid ColumnDefinitions="Auto,*" Margin="0,2">
+                  <PathIcon Data="{Binding Icon}" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center"
                             Foreground="{DynamicResource BrushAccentText}" />
-                  <StackPanel Grid.Column="1" Spacing="2">
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Classes="muted small" Text="{Binding Text}" TextWrapping="Wrap" />
-                  </StackPanel>
+                  <!-- One line: title, then the short explanation (Runs without whitespace in between: exact " · " separator) -->
+                  <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center">
+                    <Run Text="{Binding Title}" FontWeight="SemiBold" /><Run Text=" · " Foreground="{DynamicResource BrushTextDisabled}" /><Run Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource BrushTextSecondary}" />
+                  </TextBlock>
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -100,7 +100,7 @@
               <PathIcon Data="{StaticResource IconMemory}" Width="20" Height="20" Foreground="{DynamicResource BrushAccentText}" />
               <TextBlock Classes="h2" Text="{DynamicResource HdrMemoryDiag}" />
             </StackPanel>
-            <Button Grid.Column="1" Command="{Binding FlushMemoryCommand}">
+            <Button Classes="wide" Grid.Column="1" Command="{Binding FlushMemoryCommand}">
               <ctl:IconLabel Icon="{StaticResource IconBroom}" Text="{DynamicResource BtnFlushMemory}" />
             </Button>
           </Grid>
