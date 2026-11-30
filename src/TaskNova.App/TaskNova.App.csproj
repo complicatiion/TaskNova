@@ -40,6 +40,7 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="Avalonia.Diagnostics" Condition="'$(Configuration)' == 'Debug'" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
@@ -57,7 +58,8 @@
   </ItemGroup>
 
   <!-- =====================================================================================================
-       Release packaging after "Publish" with the Portable profile (TaskNovaRelease=true):
+       Release packaging after "Publish" with the Portable profile (TaskNovaRelease=true),
+       published into bin\Release\net10.0\win-x64\publish:
        1. tasknova.portable marker (settings in .\data next to the exe)
        2. artifacts\tasknova_v<version>_portable.zip + .sha256   (BuildPortableZip=false skips it)
        3. Inno Setup: artifacts\tasknova_v<version>_setup.exe + .sha256 (BuildInstaller=false skips it;
@@ -75,7 +77,8 @@
     <PropertyGroup>
       <_TnPublishDir>$([System.IO.Path]::GetFullPath('$(PublishDir)'))</_TnPublishDir>
       <_TnPublishDirTrim>$(_TnPublishDir.TrimEnd('\'))</_TnPublishDirTrim>
-      <_TnPublishParent>$([System.IO.Path]::GetDirectoryName('$(_TnPublishDirTrim)'))</_TnPublishParent>
+      <!-- ZIP staging: the publish folder lives inside bin\Release\..., so it is copied to obj\...\portable\TaskNova first -->
+      <_TnStageRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)portable'))</_TnStageRoot>
       <_TnArtifactsTrim>$(TaskNovaArtifacts.TrimEnd('\'))</_TnArtifactsTrim>
       <_TnZip>$(TaskNovaArtifacts)tasknova_v$(Version)_portable.zip</_TnZip>
       <_TnSetup>$(TaskNovaArtifacts)tasknova_v$(Version)_setup.exe</_TnSetup>
@@ -96,8 +99,15 @@
     <MakeDir Directories="$(TaskNovaArtifacts)" />
 
     <!-- Portable ZIP: the folder TaskNova\ with everything inside -->
+    <ItemGroup Condition="'$(BuildPortableZip)' == 'true'">
+      <_TnStageFiles Include="$(_TnPublishDir)**\*" />
+    </ItemGroup>
+    <RemoveDir Condition="'$(BuildPortableZip)' == 'true'" Directories="$(_TnStageRoot)" />
+    <Copy Condition="'$(BuildPortableZip)' == 'true'" SourceFiles="@(_TnStageFiles)"
+          DestinationFiles="@(_TnStageFiles->'$(_TnStageRoot)\TaskNova\%(RecursiveDir)%(Filename)%(Extension)')" />
     <Delete Condition="'$(BuildPortableZip)' == 'true'" Files="$(_TnZip);$(_TnZip).sha256" />
-    <ZipDirectory Condition="'$(BuildPortableZip)' == 'true'" SourceDirectory="$(_TnPublishParent)" DestinationFile="$(_TnZip)" Overwrite="true" />
+    <ZipDirectory Condition="'$(BuildPortableZip)' == 'true'" SourceDirectory="$(_TnStageRoot)" DestinationFile="$(_TnZip)" Overwrite="true" />
+    <RemoveDir Condition="'$(BuildPortableZip)' == 'true'" Directories="$(_TnStageRoot)" />
     <GetFileHash Condition="'$(BuildPortableZip)' == 'true'" Files="$(_TnZip)" Algorithm="SHA256">
       <Output TaskParameter="Hash" PropertyName="_TnZipHash" />
     </GetFileHash>

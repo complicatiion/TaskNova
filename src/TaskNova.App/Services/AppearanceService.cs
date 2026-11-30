@@ -93,6 +93,9 @@ public sealed class AppearanceService
         return OperatingSystem.IsWindows() ? WindowsTheme.AccentColor() : null;
     }
 
+    /// <summary>The Mica backdrop is used by the windows (Mica theme on Windows 11).</summary>
+    public bool MicaActive { get; private set; }
+
     public void Apply()
     {
         if (_applying || Application.Current is not { } app || _settings is not { } settings)
@@ -105,7 +108,7 @@ public sealed class AppearanceService
         {
             app.RequestedThemeVariant = settings.Theme switch
             {
-                "light" => ThemeVariant.Light,
+                "light" or "micalight" => ThemeVariant.Light,
                 "system" => ThemeVariant.Default,
                 _ => ThemeVariant.Dark
             };
@@ -114,6 +117,8 @@ public sealed class AppearanceService
             {
                 "light" => ThemeKind.Light,
                 "shadow" => ThemeKind.Shadow,
+                "micadark" => ThemeKind.MicaDark,
+                "micalight" => ThemeKind.MicaLight,
                 "system" => app.ActualThemeVariant == ThemeVariant.Light ? ThemeKind.Light : ThemeKind.Dark,
                 _ => ThemeKind.Dark
             };
@@ -122,8 +127,15 @@ public sealed class AppearanceService
             Theme = ThemePalette.For(kind);
             Accent = AccentPalette.Compute(accent, Theme);
 
-            SwapResources(app, BuildResources(Theme, Accent));
+            // Mica only where Windows draws it (Windows 11 with transparency effects); otherwise the same solid greys.
+            MicaActive = Theme.IsMica && OperatingSystem.IsWindows() && Backdrop.MicaSupported();
+            SwapResources(app, BuildResources(Theme, Accent, MicaActive));
             UpdateFluentPalettes(app, accent);
+            // Tray icon menu (drawn by Windows): light or dark like the app.
+            if (OperatingSystem.IsWindows())
+            {
+                NativeMenuTheme.Apply(Theme.IsDark);
+            }
             HeatBrushes.Rebuild(Accent.Fill);
             WindowChrome.RefreshAll();
             Changed?.Invoke();
@@ -151,11 +163,13 @@ public sealed class AppearanceService
             "light" => ThemeKind.Light,
             "shadow" => ThemeKind.Shadow,
             "dark" => ThemeKind.Dark,
+            "micadark" => ThemeKind.MicaDark,
+            "micalight" => ThemeKind.MicaLight,
             _ => app.PlatformSettings?.GetColorValues().ThemeVariant == Avalonia.Platform.PlatformThemeVariant.Light ? ThemeKind.Light : ThemeKind.Dark
         };
-        variant = kind == ThemeKind.Light ? ThemeVariant.Light : ThemeVariant.Dark;
         var palette = ThemePalette.For(kind);
-        return BuildResources(palette, AccentPalette.Compute(ResolveAccent(), palette));
+        variant = palette.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
+        return BuildResources(palette, AccentPalette.Compute(ResolveAccent(), palette), mica: false);
     }
 
     private void SwapResources(Application app, ResourceDictionary dictionary)
@@ -170,7 +184,7 @@ public sealed class AppearanceService
         _applied = dictionary;
     }
 
-    private static ResourceDictionary BuildResources(ThemePalette theme, AccentPalette accent)
+    private static ResourceDictionary BuildResources(ThemePalette theme, AccentPalette accent, bool mica)
     {
         var d = new ResourceDictionary();
 
@@ -214,6 +228,46 @@ public sealed class AppearanceService
         Set("AccentSecondary", accent.Secondary);
         Set("AccentGlow", accent.Fill, 0x59);
 
+        // Main window sidebar: transparent over the Mica backdrop, otherwise the theme grey.
+        Set("SidebarBg", theme.BgSidebar, mica ? (byte)0 : (byte)255);
+
+        // Pop-ups follow the theme too: drop-down lists, context menus, flyouts and tool tips. These are the Fluent
+        // resource keys; set here they win over the Fluent defaults for every variant (Light, Shadow, Mica …).
+        var raised = Color.FromRgb(theme.SurfaceRaised.R, theme.SurfaceRaised.G, theme.SurfaceRaised.B);
+        var border = Color.FromRgb(theme.Border.R, theme.Border.G, theme.Border.B);
+        var text = Color.FromRgb(theme.TextPrimary.R, theme.TextPrimary.G, theme.TextPrimary.B);
+        var hover = Color.FromRgb(theme.SurfaceHover.R, theme.SurfaceHover.G, theme.SurfaceHover.B);
+        var soft = Color.FromRgb(accent.Soft.R, accent.Soft.G, accent.Soft.B);
+        foreach (var key in new[] { "ComboBoxDropDownBackground", "MenuFlyoutPresenterBackground", "FlyoutPresenterBackground", "ToolTipBackground",
+                     "ContextMenuBackground", "AutoCompleteBoxSuggestionsListBackground" })
+        {
+            d[key] = new SolidColorBrush(raised);
+        }
+
+        foreach (var key in new[] { "ComboBoxDropDownBorderBrush", "MenuFlyoutPresenterBorderBrush", "FlyoutBorderThemeBrush", "ToolTipBorderBrush",
+                     "ContextMenuBorderBrush" })
+        {
+            d[key] = new SolidColorBrush(border);
+        }
+
+        foreach (var key in new[] { "ComboBoxItemForeground", "ComboBoxItemForegroundPointerOver", "ComboBoxItemForegroundSelected",
+                     "ComboBoxItemForegroundSelectedPointerOver", "MenuFlyoutItemForeground", "MenuFlyoutItemForegroundPointerOver",
+                     "MenuFlyoutSubItemForeground", "MenuFlyoutSubItemForegroundPointerOver", "ToolTipForeground", "MenuFlyoutSubItemChevron" })
+        {
+            d[key] = new SolidColorBrush(text);
+        }
+
+        foreach (var key in new[] { "ComboBoxItemBackgroundPointerOver", "MenuFlyoutItemBackgroundPointerOver", "MenuFlyoutSubItemBackgroundPointerOver",
+                     "MenuFlyoutSubItemBackgroundSubMenuOpened" })
+        {
+            d[key] = new SolidColorBrush(hover);
+        }
+
+        foreach (var key in new[] { "ComboBoxItemBackgroundSelected", "ComboBoxItemBackgroundSelectedPointerOver" })
+        {
+            d[key] = new SolidColorBrush(soft);
+        }
+
         var start = Color.FromRgb(accent.Fill.R, accent.Fill.G, accent.Fill.B);
         var end = Color.FromRgb(accent.GradientEnd.R, accent.GradientEnd.G, accent.GradientEnd.B);
         d["BrushBrandGradient"] = Gradient(start, end, new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(1, 0, RelativeUnit.Relative));
@@ -240,8 +294,9 @@ public sealed class AppearanceService
 
         static Color C(Rgb c) => Color.FromRgb(c.R, c.G, c.B);
 
-        // Dark templates carry the dark and the shadow theme.
-        var darkTheme = Instance.Theme.Kind == ThemeKind.Shadow ? ThemePalette.Shadow : ThemePalette.Dark;
+        // Dark templates carry the dark, shadow and Mica dark themes; light templates light and Mica light.
+        var darkTheme = Instance.Theme.IsDark ? Instance.Theme : ThemePalette.Dark;
+        var lightTheme = Instance.Theme.IsDark ? ThemePalette.Light : Instance.Theme;
         var darkAccent = AccentPalette.Compute(accent, darkTheme);
         if (fluent.Palettes.TryGetValue(ThemeVariant.Dark, out var dark))
         {
@@ -257,12 +312,18 @@ public sealed class AppearanceService
             dark.BaseHigh = C(darkTheme.TextPrimary);
         }
 
-        var lightAccent = AccentPalette.Compute(accent, ThemePalette.Light);
+        var lightAccent = AccentPalette.Compute(accent, lightTheme);
         if (fluent.Palettes.TryGetValue(ThemeVariant.Light, out var light))
         {
             light.Accent = C(lightAccent.Fill);
-            light.RegionColor = C(ThemePalette.Light.SurfaceCard);
-            light.BaseHigh = C(ThemePalette.Light.TextPrimary);
+            light.RegionColor = C(lightTheme.SurfaceCard);
+            light.AltHigh = C(lightTheme.SurfaceCard);
+            light.ListLow = C(lightTheme.SurfaceHover);
+            light.ListMedium = C(lightTheme.Border);
+            light.ChromeMediumLow = C(lightTheme.SurfaceRaised);
+            light.ChromeMedium = C(lightTheme.SurfaceHover);
+            light.ChromeLow = C(lightTheme.SurfaceCard);
+            light.BaseHigh = C(lightTheme.TextPrimary);
         }
     }
 }

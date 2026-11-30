@@ -153,6 +153,8 @@ public sealed partial class SettingsViewModel : PageViewModel
             OnPropertyChanged(nameof(ThemeDark));
             OnPropertyChanged(nameof(ThemeShadow));
             OnPropertyChanged(nameof(ThemeLight));
+            OnPropertyChanged(nameof(ThemeMicaDark));
+            OnPropertyChanged(nameof(ThemeMicaLight));
             AppearanceService.Instance.Apply();
             Main.SaveSettings();
         }
@@ -206,6 +208,30 @@ public sealed partial class SettingsViewModel : PageViewModel
         }
     }
 
+    public bool ThemeMicaDark
+    {
+        get => Theme == "micadark";
+        set
+        {
+            if (value)
+            {
+                Theme = "micadark";
+            }
+        }
+    }
+
+    public bool ThemeMicaLight
+    {
+        get => Theme == "micalight";
+        set
+        {
+            if (value)
+            {
+                Theme = "micalight";
+            }
+        }
+    }
+
     public ObservableCollection<AccentOption> Accents { get; }
 
     public AccentOption WindowsAccent { get; }
@@ -244,25 +270,21 @@ public sealed partial class SettingsViewModel : PageViewModel
         OnPropertyChanged(nameof(AccentId));
     }
 
-    /// <summary>The classic Windows color dialog with the 16 custom color slots.</summary>
+    /// <summary>Avalonia color picker in the app theme; palette = accent presets plus the recently chosen colors.</summary>
     [RelayCommand]
-    private void PickCustomColor()
+    private async Task PickCustomColor()
     {
-        var slots = new Rgb[16];
-        for (var i = 0; i < 16; i++)
-        {
-            slots[i] = i < Settings.CustomColors.Count && Rgb.TryParse(Settings.CustomColors[i], out var c) ? c : new Rgb(255, 255, 255);
-        }
-
         var initial = Rgb.TryParse(Settings.CustomAccent, out var current) ? current : AccentPresets.Brand.Color;
-        var picked = ColorDialog.Pick(Host.MainHandle, initial, slots);
-        Settings.CustomColors = slots.Select(s => s.ToHex()).ToList();
-        if (picked is not { } color)
+        var recent = Settings.CustomColors.Select(h => Rgb.TryParse(h, out var c) ? c : (Rgb?)null).OfType<Rgb>();
+        var palette = AccentPresets.All.Select(p => p.Color).Concat(recent).Distinct().Take(24);
+        if (await Host.PickColorAsync(initial, palette) is not { } color)
         {
-            Main.SaveSettings();
             return;
         }
 
+        // Recently chosen colors, newest first (palette of the next pick).
+        Settings.CustomColors = Settings.CustomColors.Where(h => !string.Equals(h, color.ToHex(), StringComparison.OrdinalIgnoreCase))
+            .Prepend(color.ToHex()).Take(8).ToList();
         Settings.CustomAccent = color.ToHex();
         CustomAccent.SetColor(color);
         if (Settings.AccentId == AccentPresets.CustomId)
@@ -281,6 +303,17 @@ public sealed partial class SettingsViewModel : PageViewModel
     {
         get => Settings.ChartFill;
         set => Update(() => Settings.ChartFill = value, monitoring: true);
+    }
+
+    /// <summary>Round-i hint texts on all pages (start value from the setup).</summary>
+    public bool ShowHints
+    {
+        get => Settings.ShowHints;
+        set => Update(() =>
+        {
+            Settings.ShowHints = value;
+            Controls.Hints.Show = value;
+        });
     }
 
     public bool Animations
@@ -518,9 +551,9 @@ public sealed partial class SettingsViewModel : PageViewModel
     [RelayCommand]
     private void ToggleMiniMonitor() => Main.ToggleMiniMonitorCommand.Execute(null);
 
-    private void UpdateMini(Action change)
+    private void UpdateMini(Action change, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
     {
-        Update(change);
+        Update(change, property: property);
         Main.NotifyMiniMonitorSettingsChanged();
     }
 
@@ -537,6 +570,16 @@ public sealed partial class SettingsViewModel : PageViewModel
     public ObservableCollection<DashboardPageOption> DashboardPages { get; } = [];
 
     public ObservableCollection<Choice> RotationIntervals { get; } = [];
+
+    public bool DashboardEnabled
+    {
+        get => Settings.DashboardEnabled;
+        set
+        {
+            Update(() => Settings.DashboardEnabled = value);
+            Main.ApplyDashboardSettings();
+        }
+    }
 
     public bool DashboardRotate
     {
@@ -705,18 +748,19 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     // ------------------------------------------------------------------------------------------- language
 
-    public IReadOnlyList<LanguageOption> Languages => LanguageOption.All;
+    /// <summary>Automatic (follows Windows, default) and the languages.</summary>
+    public IReadOnlyList<LanguageOption> Languages => _languages ??= LanguageOption.WithAuto();
+
+    private IReadOnlyList<LanguageOption>? _languages;
 
     public LanguageOption? SelectedLanguage
     {
-        get => LanguageOption.Current;
+        get => Settings.Language is null ? Languages[0] : Languages.FirstOrDefault(l => l.Code == Settings.Language) ?? Languages[0];
         set
         {
-            if (value is not null && value.Code != Loc.Language)
+            if (value is not null && value.Code != (Settings.Language ?? LanguageOption.AutoCode))
             {
                 Main.SetLanguage(value.Code);
-                BuildChoices();
-                ShellIntegration.RefreshContextMenu(AppEnvironment.ExecutablePath, Loc.T("ContextMenuLabel"));
             }
         }
     }
@@ -790,7 +834,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         }
 
         MiniThemes.Clear();
-        foreach (var theme in new[] { "default", "system", "dark", "shadow", "light" })
+        foreach (var theme in new[] { "default", "system", "dark", "shadow", "light", "micadark", "micalight" })
         {
             MiniThemes.Add(new Choice(theme, Loc.T("MiniTheme_" + theme)));
         }
@@ -1041,7 +1085,13 @@ public sealed partial class SettingsViewModel : PageViewModel
         base.OnLanguageChanged();
         BuildChoices();
         BuildMonitors();
-        OnPropertyChanged(nameof(SelectedLanguage));
+        // New list after the ComboBox setter returned: no ItemsSource swap inside its own SelectedItem write.
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _languages = null;
+            OnPropertyChanged(nameof(Languages));
+            OnPropertyChanged(nameof(SelectedLanguage));
+        });
     }
 
     [RelayCommand]
@@ -1064,12 +1114,13 @@ public sealed partial class SettingsViewModel : PageViewModel
         Settings.CopyFrom(defaults);
         Main.SaveSettings();
         Controls.Motion.Enabled = Settings.Animations;
+        Controls.Hints.Show = Settings.ShowHints;
         AppearanceService.Instance.Apply();
         Main.ApplyMonitoringSettings();
         BuildChoices();
         foreach (var property in new[]
                  {
-                     nameof(ThemeSystem), nameof(ThemeDark), nameof(ThemeShadow), nameof(ThemeLight), nameof(ChartFill), nameof(Animations),
+                     nameof(ThemeSystem), nameof(ThemeDark), nameof(ThemeShadow), nameof(ThemeLight), nameof(ThemeMicaDark), nameof(ThemeMicaLight), nameof(ShowHints), nameof(DashboardEnabled), nameof(ChartFill), nameof(Animations),
                      nameof(UseProcessorUtility), nameof(GpuMonitoring), nameof(RecordAppHistory), nameof(ResolveHostNames), nameof(ConfirmEndTask),
                      nameof(CloseToTray), nameof(MinimizeToTray), nameof(KeepWindowInTray), nameof(AlwaysOnTop),
                      nameof(StartMiniMonitor), nameof(MiniOpacity), nameof(MiniOpacityText), nameof(MiniTopmost), nameof(MiniPositionCustom),
@@ -1104,9 +1155,11 @@ public sealed partial class SettingsViewModel : PageViewModel
         Main.ShowToast(Loc.T("ToastReset"));
     }
 
-    private void Update(Action change, bool monitoring = false)
+    /// <summary>Applies a change, saves soon and notifies the property (the same switch can sit in Quick settings and in its card).</summary>
+    private void Update(Action change, bool monitoring = false, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
     {
         change();
+        OnPropertyChanged(property);
         Main.SaveSettingsSoon();
         if (monitoring)
         {

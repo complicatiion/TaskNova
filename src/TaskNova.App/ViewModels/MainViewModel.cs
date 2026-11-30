@@ -382,9 +382,17 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool ChromeVisible => !IsDashboard;
 
+    /// <summary>Dashboard feature switched on (Settings › Dashboard).</summary>
+    public bool DashboardEnabled => Settings.DashboardEnabled;
+
     [RelayCommand]
     private void ToggleDashboard()
     {
+        if (!IsDashboard && !Settings.DashboardEnabled)
+        {
+            return;
+        }
+
         if (!IsDashboard && !ReferenceEquals(CurrentPage, Overview) && !ReferenceEquals(CurrentPage, Performance))
         {
             NavigateTo(Overview);
@@ -472,6 +480,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Dashboard settings changed (rotation, clock).</summary>
     public void ApplyDashboardSettings()
     {
+        if (!Settings.DashboardEnabled)
+        {
+            IsDashboard = false;
+        }
+
+        OnPropertyChanged(nameof(DashboardEnabled));
         RestartRotation();
         OnPropertyChanged(nameof(DashboardClockVisible));
     }
@@ -804,11 +818,15 @@ public sealed partial class MainViewModel : ObservableObject
         _saveTimer.Start();
     }
 
+    /// <summary>Language code or <see cref="LanguageOption.AutoCode"/> (follow Windows).</summary>
     public void SetLanguage(string code)
     {
-        Settings.Language = code;
-        Loc.Apply(code);
+        var auto = code == LanguageOption.AutoCode;
+        Settings.Language = auto ? null : code;
+        Loc.Apply(auto ? LanguageOption.DetectedCode : code);
         SaveSettings();
+        // Explorer context menu text (also from the tray menu).
+        ShellIntegration.RefreshContextMenu(AppEnvironment.ExecutablePath, Loc.T("ContextMenuLabel"));
     }
 
     private void OnLanguageChanged()

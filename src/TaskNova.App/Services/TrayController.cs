@@ -111,10 +111,11 @@ public sealed class TrayController : IDisposable
     private NativeMenu BuildLanguageMenu()
     {
         var menu = new NativeMenu();
-        foreach (var language in LanguageOption.All)
+        foreach (var language in LanguageOption.WithAuto())
         {
             var code = language.Code;
-            var header = language.Code == Loc.Language ? $"{language.Name}  ✓" : language.Name;
+            var selected = code == (_main.Settings.Language ?? LanguageOption.AutoCode);
+            var header = selected ? $"{language.Name}  ✓" : language.Name;
             var item = new NativeMenuItem(header) { Icon = language.Flag ?? IconCache.Render("IconLanguage", IconColor) };
             item.Click += (_, _) => _main.SetLanguage(code);
             menu.Add(item);

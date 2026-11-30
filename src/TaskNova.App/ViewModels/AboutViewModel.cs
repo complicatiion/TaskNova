@@ -38,15 +38,16 @@ public sealed partial class AboutViewModel : PageViewModel
 
     public string VersionText => Loc.F("AboutVersion", Version);
 
-    public IReadOnlyList<ComponentInfo> Components { get; } =
-    [
+    /// <summary>Sorted like a staircase: shortest license first, within a license the shortest name first.</summary>
+    public IReadOnlyList<ComponentInfo> Components { get; } = new ComponentInfo[]
+    {
         new(".NET 10", "MIT", "Runtime", "DOTNET.md"),
-        new("Avalonia UI 11.3", "MIT", "UI framework, Fluent theme, tray", "AVALONIA.md"),
+        new("Avalonia UI 11.3", "MIT", "UI framework, Fluent theme, color picker, tray", "AVALONIA.md"),
         new("CommunityToolkit.Mvvm 8.4", "MIT", "MVVM source generators", "COMMUNITYTOOLKIT-MVVM.md"),
-        new("SkiaSharp / HarfBuzzSharp", "MIT / BSD-3-Clause", "Rendering (via Avalonia)", "SKIASHARP.md"),
-        new("Inter", "SIL OFL 1.1", "UI font", "INTER-FONT.md"),
-        new("Material Design Icons", "Apache 2.0", "Icons", "MATERIAL-DESIGN-ICONS.md")
-    ];
+        new("Inter", "OFL-1.1", "UI font", "INTER-FONT.md"),
+        new("Material Design Icons", "Apache-2.0", "Icons", "MATERIAL-DESIGN-ICONS.md"),
+        new("SkiaSharp / HarfBuzzSharp", "MIT / BSD-3-Clause", "Rendering (via Avalonia)", "SKIASHARP.md")
+    }.OrderBy(c => c.License.Length).ThenBy(c => c.Name.Length).ThenBy(c => c.Use.Length).ToList();
 
     // ------------------------------------------------------------------ privacy
 

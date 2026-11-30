@@ -72,6 +72,20 @@ public sealed class UiHost
         }
     }
 
+    /// <summary>Color picker (custom accent); null = cancelled.</summary>
+    public async Task<TaskNova.Core.Appearance.Rgb?> PickColorAsync(TaskNova.Core.Appearance.Rgb initial,
+        IEnumerable<TaskNova.Core.Appearance.Rgb> palette)
+    {
+        var window = EnsureWindow();
+        if (window is null)
+        {
+            return null;
+        }
+
+        var dialog = new ColorPickerWindow(initial, palette);
+        return await dialog.ShowDialog<bool>(window) ? dialog.Picked : null;
+    }
+
     /// <summary>CPU affinity dialog; null = cancelled.</summary>
     public async Task<ulong?> AffinityAsync(string processName, ulong current, ulong system, int processors)
     {

@@ -1,4 +1,5 @@
 using Avalonia;
+using TaskNova.Core.Appearance;
 using TaskNova.Core.Storage;
 using TaskNova.Platform.Windows;
 
@@ -108,6 +109,19 @@ internal static class Program
         }
 
         InitialSettings = SettingsStore.Load();
+        // First start of this user: start values chosen in the setup (e.g. hint texts on/off).
+        if (!InitialSettings.FirstRunDone)
+        {
+            if (InstallDefaults.ShowHints() is { } hints)
+            {
+                InitialSettings.ShowHints = hints;
+            }
+
+            if (InstallDefaults.WindowsAccent() is { } windowsAccent)
+            {
+                InitialSettings.AccentId = windowsAccent ? AccentPresets.WindowsId : AccentPresets.Brand.Id;
+            }
+        }
         try
         {
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);

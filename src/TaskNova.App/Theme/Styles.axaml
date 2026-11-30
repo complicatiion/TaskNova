@@ -210,6 +210,10 @@
     </Setter>
   </Style>
 
+  <Style Selector="Border.logo.mono">
+    <Setter Property="Background" Value="{DynamicResource BrushTextPrimary}" />
+  </Style>
+
   <!-- Soft brand glow behind the logo (sidebar, About, first start) -->
   <Style Selector="Border.logoglow">
     <Setter Property="Background" Value="{DynamicResource BrushLogoGradient}" />
@@ -312,6 +316,12 @@
     <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Padding" Value="14,7" />
   </Style>
+  <!-- Card buttons: one width for all (same as the value column of the settings, 220) -->
+  <Style Selector="Button.wide">
+    <Setter Property="MinWidth" Value="220" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+
   <Style Selector="Button.fixed">
     <Setter Property="MinWidth" Value="150" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -1115,10 +1125,12 @@
   <!-- Theme card: small preview of the theme, accent border when selected -->
   <Style Selector="RadioButton.themecard">
     <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="MinWidth" Value="0" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border x:Name="Card" Background="{DynamicResource BrushSurfaceRaised}" BorderBrush="{DynamicResource BrushBorder}"
-                BorderThickness="1.5" CornerRadius="10" Padding="10">
+                BorderThickness="1.5" CornerRadius="10" Padding="8">
           <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
         </Border>
       </ControlTemplate>

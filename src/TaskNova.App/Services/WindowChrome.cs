@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Avalonia.Threading;
 using TaskNova.Platform.Windows;
 
@@ -14,9 +16,12 @@ public static class WindowChrome
     {
         Windows.Add(new WeakReference<Window>(window));
         window.Closed += (_, _) => Windows.RemoveAll(w => !w.TryGetTarget(out var t) || ReferenceEquals(t, window));
+        Backdrop(window);
+        Controls.AutoScroll.Attach(window);
         window.Opened += (_, _) =>
         {
             Color(window);
+            Backdrop(window);
             Controls.Motion.FadeIn(window.Content as Visual, offsetY: 8, milliseconds: 200);
         };
     }
@@ -28,12 +33,42 @@ public static class WindowChrome
         {
             foreach (var reference in Windows.ToList())
             {
-                if (reference.TryGetTarget(out var window) && window.IsVisible)
+                if (reference.TryGetTarget(out var window))
                 {
-                    Color(window);
+                    Backdrop(window);
+                    if (window.IsVisible)
+                    {
+                        Color(window);
+                    }
                 }
             }
         }, DispatcherPriority.Background);
+    }
+
+    /// <summary>
+    /// Mica themes on Windows 11: Windows draws the Mica material behind the window, the window background stays
+    /// transparent. Where Windows refuses Mica (Windows 10, Server, transparency effects off) the theme greys stay.
+    /// </summary>
+    private static void Backdrop(Window window)
+    {
+        if (AppearanceService.Instance.MicaActive)
+        {
+            window.TransparencyLevelHint = [WindowTransparencyLevel.Mica, WindowTransparencyLevel.None];
+            if (window.ActualTransparencyLevel == WindowTransparencyLevel.Mica)
+            {
+                window.Background = Brushes.Transparent;
+                return;
+            }
+        }
+        else if (window.TransparencyLevelHint.Count > 0)
+        {
+            window.TransparencyLevelHint = [];
+        }
+
+        if (window.IsSet(TemplatedControl.BackgroundProperty) && ReferenceEquals(window.Background, Brushes.Transparent))
+        {
+            window.ClearValue(TemplatedControl.BackgroundProperty);
+        }
     }
 
     private static void Color(Window window)
@@ -44,7 +79,8 @@ public static class WindowChrome
         }
 
         var theme = AppearanceService.Instance.Theme;
-        DwmTitleBar.Apply(hwnd, theme.BgSidebar, theme.TextPrimary, theme.IsDark);
+        DwmTitleBar.Apply(hwnd, theme.BgSidebar, theme.TextPrimary, theme.IsDark,
+            systemCaption: AppearanceService.Instance.MicaActive && window.ActualTransparencyLevel == WindowTransparencyLevel.Mica);
     }
 
     /// <summary>Native handle of a window (owner of Win32 dialogs).</summary>

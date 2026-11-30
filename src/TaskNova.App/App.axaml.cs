@@ -25,6 +25,7 @@ public partial class App : Application
     private ProcessEnricher? _enricher;
     private bool _exiting;
     private string? _pendingStartMode;
+    private bool _dashboardBeforeTray;
 
     public override void Initialize()
     {
@@ -45,6 +46,7 @@ public partial class App : Application
             Loc.Apply(settings.Language ?? (OperatingSystem.IsWindows() ? SystemLanguage.Detect() : Loc.DefaultLanguage));
             Fmt.Culture = System.Globalization.CultureInfo.CurrentCulture;
             Controls.Motion.Enabled = settings.Animations;
+            Controls.Hints.Show = settings.ShowHints;
 
             // Colors before the first window exists: no flash of default colors.
             AppearanceService.Instance.Attach(this, settings);
@@ -124,15 +126,26 @@ public partial class App : Application
         }
 
         var window = _mainWindow;
-        if (!window.IsVisible)
+        var wasHidden = !window.IsVisible;
+        if (wasHidden)
         {
+            // Taskbar button only while the window is open (in the tray: tray icon only).
+            window.ShowInTaskbar = true;
             window.Show();
             _vm.OnWindowVisibilityChanged(true);
         }
 
-        if (window.WindowState == WindowState.Minimized)
+        // Back from the tray: normal window; dashboard only when it was on before (and is enabled).
+        var restoreDashboard = _dashboardBeforeTray && _vm.Settings.DashboardEnabled;
+        _dashboardBeforeTray = false;
+        if (window.WindowState is WindowState.Minimized || (wasHidden && window.WindowState == WindowState.FullScreen && !_vm.IsDashboard))
         {
             window.WindowState = _vm.Settings.WindowMaximized ? WindowState.Maximized : WindowState.Normal;
+        }
+
+        if (restoreDashboard && !_vm.IsDashboard)
+        {
+            Dispatcher.UIThread.Post(() => _vm.IsDashboard = true, DispatcherPriority.Loaded);
         }
 
         window.Activate();
@@ -150,8 +163,12 @@ public partial class App : Application
         }
 
         _mainWindow.SaveWindowState();
+        // Dashboard is left in the tray; it comes back only if it was on.
+        _dashboardBeforeTray = _vm.IsDashboard;
+        _vm.IsDashboard = false;
         if (_vm.Settings.KeepWindowInTray)
         {
+            _mainWindow.ShowInTaskbar = false;
             _mainWindow.Hide();
         }
         else
